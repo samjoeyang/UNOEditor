@@ -156,6 +156,7 @@
   }
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { }
+    if (window.UnoBrain) UnoBrain.refresh(state.docs);
     if (window.UnoSync && UnoSync.available()) UnoSync.schedulePersist();
   }
   var saveTimer;
@@ -561,6 +562,7 @@
     el.dataset.theme = state.themeId;
     el.dataset.import = theme().imported ? theme().id : '';
     el.innerHTML = M.render(doc.content);
+    if (window.UnoBrain) UnoBrain.decoratePreview(el);
     applyTweak();
     scheduleMermaid(el);
 
@@ -612,7 +614,10 @@
     document.querySelectorAll('#viewSeg button').forEach(function (b) {
       b.classList.toggle('active', b.dataset.view === state.view);
     });
-    renderThemes(); renderDetail(); renderDocs(); renderOutline(); renderPreview();
+    renderThemes(); renderDetail(); renderDocs(); renderOutline();
+    // refresh index before preview so [[links]] resolve against current docs
+    if (window.UnoBrain) UnoBrain.refresh(state.docs);
+    renderPreview();
     renderMeta(); renderTweakUI(); updateCaret();
     historySync();
   }
@@ -1627,6 +1632,22 @@
     UnoSync.boot();
   } else {
     var syncBtn = $('syncBtn'); if (syncBtn) syncBtn.hidden = true;
+  }
+  /* optional second-brain layer: tags / wikilinks / search / graph, opt-in UI */
+  if (window.UnoBrain) {
+    UnoBrain.init({
+      getState: function () { return state; },
+      getActiveDoc: activeDoc,
+      openDoc: function (id) {
+        var v = visibleDocs();
+        for (var i = 0; i < v.length; i++) {
+          if (v[i].id === id) { state.activeId = id; renderAll(); scheduleSave(); return true; }
+        }
+        return false;
+      },
+      toast: toast,
+      onChanged: function () { renderAll(); scheduleSave(); }
+    });
   }
   /* optional AI assist: off by default, never blocks local writing */
   if (window.UnoAI) {

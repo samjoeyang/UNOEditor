@@ -63,6 +63,10 @@ pub struct DocMeta {
     #[serde(default)]
     pub base: String,
     #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub parent: String,
+    #[serde(default)]
     pub deleted: bool,
 }
 
@@ -130,9 +134,13 @@ fn encode_meta(s: &str) -> String {
 }
 
 fn serialize_doc(meta: &DocMeta, content: &str) -> Vec<u8> {
+    // Keep tags/parent in the index AND in human-readable front matter.
+    // Older files without these keys still parse (serde defaults).
+    let tags = meta.tags.join(",");
     format!(
-        "---\nuno-id: {}\nuno-title: {}\nuno-rev: {}\nuno-updated: {}\n---\n{}",
-        meta.id, encode_meta(&meta.title), meta.rev, meta.updated, content
+        "---\nuno-id: {}\nuno-title: {}\nuno-rev: {}\nuno-updated: {}\nuno-tags: {}\nuno-parent: {}\n---\n{}",
+        meta.id, encode_meta(&meta.title), meta.rev, meta.updated,
+        encode_meta(&tags), encode_meta(&meta.parent), content
     ).into_bytes()
 }
 
@@ -574,7 +582,7 @@ pub async fn run_sync(payload: Value) -> Result<SyncReport, String> {
                         let mut cm = DocMeta {
                             id: cid.clone(), title: format!("{} (conflict)", rd.title),
                             file: cf.clone(), updated: now_ms(), rev: new_rev(),
-                            base: String::new(), deleted: false,
+                            base: String::new(), tags: vec![], parent: String::new(), deleted: false,
                         };
                         report.documents.insert(cid.clone(), parse_doc(&raw, &cm));
                         cm.base = cm.rev.clone();
@@ -692,7 +700,8 @@ mod tests {
         DocMeta {
             id: id.into(), title: title.into(),
             file: format!("{}-{}.md", slug(title), &id[id.len().saturating_sub(8)..]),
-            updated: now_ms(), rev: rev.into(), base: base.into(), deleted: false,
+            updated: now_ms(), rev: rev.into(), base: base.into(),
+            tags: vec![], parent: String::new(), deleted: false,
         }
     }
 
@@ -711,6 +720,23 @@ mod tests {
         let text = String::from_utf8(raw).unwrap();
         assert!(text.starts_with("---\nuno-id: d12345678\n"));
         assert_eq!(parse_doc(text.as_bytes(), &m), "# Hello\n\nbody");
+    }
+
+    #[test]
+    fn front_matter_keeps_tags_and_parent() {
+        let mut m = doc("d12345678", "Tagged", "r1", "");
+        m.tags = vec!["alpha".into(), "beta".into()];
+        m.parent = "dparent000".into();
+        let text = String::from_utf8(serialize_doc(&m, "# Body")).unwrap();
+        assert!(text.contains("uno-tags: alpha,beta\n"));
+        assert!(text.contains("uno-parent: dparent000\n"));
+        assert_eq!(parse_doc(text.as_bytes(), &m), "# Body");
+        // indexes written before v0.3 have no tags/parent keys
+        let old: DocMeta = serde_json::from_str(
+            r#"{"id":"old","title":"Old","file":"old.md","updated":1,"rev":"r","base":"","deleted":false}"#
+        ).unwrap();
+        assert!(old.tags.is_empty());
+        assert!(old.parent.is_empty());
     }
 
     #[tokio::test]

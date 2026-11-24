@@ -99,7 +99,13 @@
       loginFail: '登录失败：', loginCancelled: '登录已取消', loginStateMismatch: '登录状态校验失败，请重试',
       loginOpening: '已打开浏览器，完成登录后会自动回到编辑器…',
       loginManualTitle: '没有自动返回？粘贴回调链接', loginManualBtn: '完成登录',
-      loginWebUnavailable: '当前环境暂不支持网页登录，请使用桌面版或从官网「在线试用」进入'
+      loginWebUnavailable: '当前环境暂不支持网页登录，请使用桌面版或从官网「在线试用」进入',
+      brain: '第二大脑', brainTags: '标签', brainSearch: '搜索', brainLinks: '关系', brainGraph: '图谱',
+      brainNoTags: '还没有标签。在「关系」页给当前文稿添加。',
+      brainSearchHint: '搜索标题、正文与标签…', brainNoDoc: '请先打开一篇文稿',
+      brainBacklinks: '反向链接', brainOutgoing: '由此指向', brainEmpty: '暂无内容',
+      brainTagHint: '输入标签名后回车或点添加', brainGraphNote: '节点=文稿，连线=双链或父子关系；最多显示 500 个节点。',
+      brainMissingLink: '双链指向的文稿不存在', add: '添加'
     },
     en: {
       tagline: 'Themed Markdown Editor', toggleSidebar: 'Show / hide outline', togglePreview: 'Show / hide preview', expandSidebar: 'Show outline', expandPreview: 'Show preview', collapsePreview: 'Hide preview', resizePanes: 'Drag to resize editor / preview (double-click to reset)', untitled: 'Untitled',
@@ -199,7 +205,13 @@
       loginFail: 'Sign-in failed: ', loginCancelled: 'Sign-in cancelled', loginStateMismatch: 'Sign-in state mismatch — please retry',
       loginOpening: 'Browser opened — after signing in you will be returned to the editor automatically.',
       loginManualTitle: 'Not redirected back? Paste the callback URL', loginManualBtn: 'Finish sign-in',
-      loginWebUnavailable: 'Sign-in is not available in this context — use the desktop app or start from the website'
+      loginWebUnavailable: 'Sign-in is not available in this context — use the desktop app or start from the website',
+      brain: 'Second brain', brainTags: 'Tags', brainSearch: 'Search', brainLinks: 'Links', brainGraph: 'Graph',
+      brainNoTags: 'No tags yet. Add one to the current document on the Links tab.',
+      brainSearchHint: 'Search titles, body text and tags…', brainNoDoc: 'Open a document first',
+      brainBacklinks: 'Backlinks', brainOutgoing: 'Outgoing', brainEmpty: 'Nothing here yet',
+      brainTagHint: 'Type a tag name, then press Enter or click Add', brainGraphNote: 'Nodes = documents, edges = wikilinks or parent relations. Up to 500 nodes.',
+      brainMissingLink: 'The linked document does not exist', add: 'Add'
     }
   };
   var lang = 'zh';
