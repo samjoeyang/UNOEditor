@@ -315,7 +315,7 @@ Notion 侧事实来自官方帮助中心，2026-11-24 核对（见第 7 节）�
 | `cargo test` | 16/16（新增 `front_matter_keeps_props`） |
 | `node scripts/test-brain-data.js` | 25/25 |
 | `node scripts/test-brain.js` | 22/22 |
-| `node scripts/test-brain-suite.js` | 12/12 |
+| `node scripts/test-brain-suite.js` | 13/13 |
 | `node --check` / JavaScriptCore 旧 WebKit 语法 | 通过 |
 | `python3 scripts/check-ai-files.py` | 129/129 |
 | Chrome E2E（Playwright） | 阶段 0：9/9；阶段 1–5：11/11（tab 注册、页面树、块回写、三视图、模板、历史、AI 范围、力导向边界、刷新持久化、零 JS 错误） |
@@ -325,4 +325,4 @@ Notion 侧事实来自官方帮助中心，2026-11-24 核对（见第 7 节）�
 - 阶段 6（插件 API / 协作权限 / 原生移动端）：按规划排除，未实施。
 - 块级同步 / CRDT：阶段 5 仅做字段透传与冲突保护，未做操作日志；同文档多端并发仍以文件级冲突副本兜底。
 - 中文分词、实时多人、完整公式语言、托管账号云同步：规划「明确不做」，未实施。
-- 页面树拖拽仅提供标记与 hooks，浏览器内 HTML5 DnD 的最终落点交互需在后续版本完善；当前可用「新建子页 + 删除」完成层级管理。
+- 页面树拖拽已实现行到行的父子重设与顺序写入；不支持跨窗口拖拽与拖到空白处设为顶层（可用「新建顶层页面」代替）。

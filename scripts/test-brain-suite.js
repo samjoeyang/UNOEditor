@@ -163,6 +163,29 @@ ok('block apply writes serialized markdown back', () => {
   assert.ok(localDocs[0].content.indexOf('# Changed') >= 0, 'serialized content should contain edit');
   assert.strictEqual(changed, 1);
 });
+ok('page tree drag reparents and persists order', () => {
+  const dragDocs = [
+    { id: 'p', title: 'Parent', content: '# P', parent: '', order: 0 },
+    { id: 'q', title: 'Child', content: '# Q', parent: '', order: 5 }
+  ];
+  let changes = 0;
+  sb.UnoBrainSuite.setHooks({
+    getState() { return { docs: dragDocs }; },
+    getActiveDoc() { return dragDocs[0]; },
+    onChanged() { changes++; },
+    toast() {}
+  });
+  const body = sb.document.getElementById('brainBody');
+  const row = { getAttribute(k) { return k === 'data-page' ? 'q' : null; } };
+  const target = { getAttribute(k) { return k === 'data-page' ? 'p' : null; } };
+  body.listeners.dragstart({ target: { closest(s) { return s === '[data-page]' ? row : null; } }, dataTransfer: { setData() {} } });
+  let prevented = false;
+  body.listeners.dragover({ target: { closest(s) { return s === '[data-page]' ? target : null; } }, preventDefault() { prevented = true; } });
+  assert.strictEqual(prevented, true);
+  body.listeners.drop({ target: { closest(s) { return s === '[data-page]' ? target : null; } }, preventDefault() {} });
+  assert.strictEqual(dragDocs[1].parent, 'p', 'rep parent persisted');
+  assert.strictEqual(changes, 1);
+});
 ok('AI scope is calculated from checked docs only', () => {
   const scope = sb.UnoBrainSuite.buildScope ? null : null;
   // buildScope is internal; verify via pure data module

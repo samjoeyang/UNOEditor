@@ -6,7 +6,7 @@
   var D = window.UnoBrainData, B = window.UnoBrain;
   var h = {}, store = null, viewCfg = { type: 'table', groupBy: 'status', sortBy: 'updated', sortDir: 'desc', filter: { key: '', value: '' } };
   var collapsed = {}, blockDraft = null, blockDocId = '', aiSelected = {}, aiScope = null, aiResult = '';
-  var workspaceOn = false;
+  var workspaceOn = false, dragPageId = '';
 
   function t(k) { return window.UnoI18n ? window.UnoI18n.t(k) : k; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -25,6 +25,10 @@
       if (list[i].id === page.id) {
         var back = D.fromPage(page);
         for (var k in back) if (Object.prototype.hasOwnProperty.call(back, k)) list[i][k] = back[k];
+        // rollback() strips workspace fields; write them back explicitly on save.
+        list[i].parent = page.parentId || '';
+        list[i].order = page.order || 0;
+        list[i].props = page.props || {};
         changed();
         return true;
       }
@@ -393,6 +397,34 @@
     }
   }
 
+  function dragStart(e) {
+    var row = closest(e.target, 'data-page');
+    if (!row) return;
+    dragPageId = row.getAttribute('data-page');
+    if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragPageId); } catch (x) { } }
+  }
+  function dragOver(e) { if (closest(e.target, 'data-page')) e.preventDefault(); }
+  function dropHandler(e) {
+    var row = closest(e.target, 'data-page');
+    if (!row || !dragPageId) return;
+    e.preventDefault();
+    var targetId = row.getAttribute('data-page'), pages = D.migrate(docs()).pages, i, target = null;
+    for (i = 0; i < pages.length; i++) if (pages[i].id === targetId) target = pages[i];
+    if (target && D.setParent(pages, dragPageId, targetId)) {
+      // sibling order: place dragged page immediately before the drop target
+      var dragged = null, order = 0;
+      for (i = 0; i < pages.length; i++) if (pages[i].id === dragPageId) dragged = pages[i];
+      if (dragged && target) {
+        order = (target.order || 0) - 1;
+        dragged.order = order;
+        savePage(dragged);
+        toast(t('brainTreeMoved'));
+      }
+    } else if (target) toast(t('brainTreeInvalid'));
+    dragPageId = '';
+    B.refresh(docs());
+  }
+
   function init(hooks) {
     h = hooks || {};
     store = D.createStore('uno-brain-views-v1');
@@ -404,6 +436,9 @@
     if (body) {
       body.addEventListener('input', inputHandler);
       body.addEventListener('change', changeHandler);
+      body.addEventListener('dragstart', dragStart);
+      body.addEventListener('dragover', dragOver);
+      body.addEventListener('drop', dropHandler);
     }
     return { viewCfg: viewCfg, workspaceOn: workspaceOn };
   }
