@@ -11,6 +11,7 @@
   var activeTab = 'tags';
   var selectedTag = '';
   var graphData = null;
+  var providers = {};   // id -> {render(ctx), click(e, ctx)}
 
   function t(k) { return window.UnoI18n ? window.UnoI18n.t(k) : k; }
   function $(id) { return document.getElementById(id); }
@@ -192,6 +193,15 @@
       nodes[i]._y = cy + Math.sin(a) * radius * (0.55 + (i % 3) * 0.22);
       nodes[i]._deg = degrees[nodes[i].id] || 0;
     }
+    if (hooks.graphLayout) {
+      var laid = hooks.graphLayout(nodes, edges);
+      if (laid && laid.length === nodes.length) {
+        for (i = 0; i < n; i++) {
+          nodes[i]._x = laid[i]._x; nodes[i]._y = laid[i]._y;
+          nodes[i]._deg = degrees[nodes[i].id] || 0;
+        }
+      }
+    }
     return { nodes: nodes, edges: edges };
   }
 
@@ -232,8 +242,17 @@
   }
 
   /* ---------------- UI ---------------- */
+  function ctx() {
+    return {
+      hooks: hooks, index: index, t: t, esc: esc, $: $,
+      refresh: function () { renderPanel(); },
+      rerender: function () { renderPanel(); },
+      activeId: hooks.getActiveDoc ? (hooks.getActiveDoc() || {}).id : ''
+    };
+  }
   function panelHtml() {
     if (!index) index = buildIndex(hooks.getState ? (hooks.getState().docs || []) : []);
+    if (providers[activeTab]) return providers[activeTab].render(ctx());
     var out = [], i;
     if (activeTab === 'tags') {
       var tags = Object.keys(index.tags).sort(function (a, b) {
@@ -360,6 +379,8 @@
     var body = $('brainBody');
     if (body) {
       body.addEventListener('click', function (e) {
+        var provider = providers[activeTab];
+        if (provider && provider.click && provider.click(e, ctx())) return;
         // tag editor is re-rendered on every panel update -> delegate
         if (e.target && e.target.id === 'brainTagAdd') {
           var tin = $('brainTagInput');
@@ -414,6 +435,9 @@
     search: search,
     graphDataFor: graphDataFor,
     appendTag: appendTag,
-    setTags: setTags
+    setTags: setTags,
+    registerProvider: function (id, provider) { providers[id] = provider; },
+    getHooks: function () { return hooks; },
+    currentTab: function () { return activeTab; }
   };
 })();

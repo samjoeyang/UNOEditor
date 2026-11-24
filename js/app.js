@@ -156,6 +156,11 @@
   }
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { }
+    if (window.UnoBrainData && UnoBrainData.captureHistory && state.activeId) {
+      var current = null;
+      for (var hi = 0; hi < state.docs.length; hi++) if (state.docs[hi].id === state.activeId) current = state.docs[hi];
+      if (current) UnoBrainData.captureHistory(current);
+    }
     if (window.UnoBrain) UnoBrain.refresh(state.docs);
     if (window.UnoSync && UnoSync.available()) UnoSync.schedulePersist();
   }
@@ -1634,20 +1639,52 @@
     var syncBtn = $('syncBtn'); if (syncBtn) syncBtn.hidden = true;
   }
   /* optional second-brain layer: tags / wikilinks / search / graph, opt-in UI */
+  function brainOpenDoc(id) {
+    var v = visibleDocs();
+    for (var i = 0; i < v.length; i++) {
+      if (v[i].id === id) { state.activeId = id; renderAll(); scheduleSave(); return true; }
+    }
+    return false;
+  }
+  function brainCreateChild(parentId) {
+    var id = uid();
+    var d = { id: id, title: I.t('untitledDoc'), content: '# ' + I.t('untitledDoc') + '\n', parent: parentId || '', order: visibleDocs().length, updated: Date.now(), rev: newRev() };
+    state.docs.push(d);
+    state.activeId = id;
+    renderAll(); scheduleSave(); toast(I.t('docCreated'));
+    return d;
+  }
+  function brainDeleteDoc(id) {
+    if (!window.confirm(I.t('confirmDelete'))) return;
+    var list = state.docs, i;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) {
+      list[i].deleted = true; list[i].updated = Date.now(); list[i].rev = newRev();
+    }
+    if (state.activeId === id) state.activeId = (visibleDocs()[0] || list[0] || {}).id;
+    renderAll(); scheduleSave(); toast(I.t('docDeleted'));
+  }
+  function brainCreateFromTemplate(tpl) {
+    if (!tpl) return;
+    var id = uid(), d = { id: id, title: tpl.name, content: tpl.content, props: tpl.props, updated: Date.now(), rev: newRev() };
+    state.docs.push(d); state.activeId = id;
+    renderAll(); scheduleSave(); toast(I.t('docCreated'));
+  }
+  var brainHooks = {
+    getState: function () { return state; },
+    getActiveDoc: activeDoc,
+    openDoc: brainOpenDoc,
+    toast: toast,
+    onChanged: function () { renderAll(); scheduleSave(); },
+    createChild: brainCreateChild,
+    deleteDoc: brainDeleteDoc,
+    createFromTemplate: brainCreateFromTemplate,
+    graphLayout: function (nodes, edges) {
+      return window.UnoBrainData ? UnoBrainData.forceLayout(nodes, edges, 55) : nodes;
+    }
+  };
   if (window.UnoBrain) {
-    UnoBrain.init({
-      getState: function () { return state; },
-      getActiveDoc: activeDoc,
-      openDoc: function (id) {
-        var v = visibleDocs();
-        for (var i = 0; i < v.length; i++) {
-          if (v[i].id === id) { state.activeId = id; renderAll(); scheduleSave(); return true; }
-        }
-        return false;
-      },
-      toast: toast,
-      onChanged: function () { renderAll(); scheduleSave(); }
-    });
+    UnoBrain.init(brainHooks);
+    if (window.UnoBrainSuite) UnoBrainSuite.init(brainHooks);
   }
   /* optional AI assist: off by default, never blocks local writing */
   if (window.UnoAI) {

@@ -76,6 +76,7 @@
             base: d.base || '',
             tags: Array.isArray(d.tags) ? d.tags : [],
             parent: d.parent || '',
+            props: (d.props && typeof d.props === 'object') ? d.props : {},
             deleted: !!d.deleted
           };
         })
@@ -102,7 +103,8 @@
           return {
             id: m.id, title: m.title, content: content, file: m.file,
             updated: m.updated, rev: m.rev, base: m.base,
-            tags: Array.isArray(m.tags) ? m.tags : [], parent: m.parent || '', deleted: !!m.deleted
+            tags: Array.isArray(m.tags) ? m.tags : [], parent: m.parent || '',
+            props: (m.props && typeof m.props === 'object') ? m.props : {}, deleted: !!m.deleted
           };
     });
     state.activeId = state.docs.length ? state.docs[0].id : null;

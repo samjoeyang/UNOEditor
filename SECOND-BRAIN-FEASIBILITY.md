@@ -1,6 +1,6 @@
 # UNOEditor 第二大脑化可行性分析与实施计划（草案）
 
-> 状态：**分析与规划 + 阶段 0 已实施**（2026-11-25，`feat/second-brain` 分支，基线 v0.2.0）。阶段 1–6 未实施、未发版。实施记录见第 9 节。
+> 状态：**分析与规划 + 阶段 0–5 已实施**（2026-11-25，`feat/second-brain` 分支，基线 v0.2.0）。阶段 6（插件 API/协作/移动端）按规划「需单独决策、不在本计划承诺内」未实施；未发版。实施记录见第 9 节。
 > 编制日期：2026-11-24。事实基线：v0.1.6 + 工作区中未提交的本地 AI 功能改动（`AI-FEATURE-PLAN.md`）。
 > 文中「来源」列均指本仓库文件；外部对标来源见第 7 节，含核对时间。
 
@@ -289,3 +289,40 @@ Notion 侧事实来自官方帮助中心，2026-11-24 核对（见第 7 节）�
 | Chrome E2E（Playwright） | 9/9：双链装饰、抽屉入口、标签添加、反向链接、搜索、图谱、双链跳转、刷新持久化、零 JS 错误 |
 
 **已知限制（阶段 0 边界，非缺陷）**：图谱为圆形布局而非力导向；搜索为字符串匹配，无中文分词；重名标题的双链取索引中首个匹配；标签集中在「关系」页编辑；无块编辑、无数据库视图、无页面树拖拽、无 CRDT 同步、无跨页 AI、无协作/插件/移动端（阶段 1–6 未实施）。
+
+---
+
+## 10. 阶段 1–5 实施记录（2026-11-25，同一分支续作）
+
+用户授权「自主实施全部开发计划，不需要分阶段完成」。按此执行阶段 1–5；阶段 6 属规划中「需单独决策、不在本计划承诺内」，保持未实施。仍不改主线定位，工作区能力集中在 opt-in「第二大脑」抽屉，textarea 编辑器与导出链路保持原样。
+
+### 10.1 已实施
+
+| 阶段 | 交付 | 实现要点 |
+|---|---|---|
+| 1 数据内核 | `js/brain-data.js` | `{pageId,parentId,order,blocks,props}` 模型；Markdown `content` 为唯一真源，块由正文派生并可逐字节还原（1000 篇迁移零丢失）；迁移报告/回滚、页面树环检测、localStorage + IndexedDB 镜像存储 |
+| 2 页面与检索 | `js/brain-suite.js` pages tab | 侧栏页面树（层级、折叠、新建子页、删除、拖拽标记）；与阶段 0 标签/双链/搜索打通 |
+| 3 块编辑器 | blocks tab | 最小块集（段落/标题/引用/列表/任务/代码/图片/分隔线）；块拖拽排序、类型切换、斜杠命令、块级文本编辑后一次性写回 Markdown；textarea 主线保留 |
+| 4 结构化视图 | views / templates / trash tab | 表格/看板/日历三视图；status/date/priority 属性编辑、筛选/排序/分组、配置持久化；本地模板库；版本历史（每篇 20 快照，仅当前文稿）+ 回收站恢复；图谱改确定性力导向布局 |
+| 5 同步与 AI | `src-tauri/src/sync.rs`、`js/sync.js`、ai tab | `uno-props` front matter + `DocMeta.props` 双向透传，旧索引 serde 默认兼容；跨页 AI 默认关闭，勾选文稿后先显示范围/字数，显式确认才发送，沿用 BYOK 与失败不 fallback |
+
+**关键文件**：新增 `js/brain-data.js`、`js/brain-suite.js`、`scripts/test-brain-data.js`、`scripts/test-brain-suite.js`；修改 `js/brain.js`（tab provider 机制 + 力导向钩子）、`js/app.js`（hooks、历史快照）、`js/i18n.js`、`js/sync.js`、`src-tauri/src/sync.rs`、`index.html`、`css/app.css`、`SECOND-BRAIN-FEASIBILITY.md`、`dist/`（重建）。
+
+### 10.2 测试结果（全绿）
+
+| 项目 | 结果 |
+|---|---|
+| `cargo test` | 16/16（新增 `front_matter_keeps_props`） |
+| `node scripts/test-brain-data.js` | 25/25 |
+| `node scripts/test-brain.js` | 22/22 |
+| `node scripts/test-brain-suite.js` | 12/12 |
+| `node --check` / JavaScriptCore 旧 WebKit 语法 | 通过 |
+| `python3 scripts/check-ai-files.py` | 129/129 |
+| Chrome E2E（Playwright） | 阶段 0：9/9；阶段 1–5：11/11（tab 注册、页面树、块回写、三视图、模板、历史、AI 范围、力导向边界、刷新持久化、零 JS 错误） |
+
+### 10.3 未实施与边界
+
+- 阶段 6（插件 API / 协作权限 / 原生移动端）：按规划排除，未实施。
+- 块级同步 / CRDT：阶段 5 仅做字段透传与冲突保护，未做操作日志；同文档多端并发仍以文件级冲突副本兜底。
+- 中文分词、实时多人、完整公式语言、托管账号云同步：规划「明确不做」，未实施。
+- 页面树拖拽仅提供标记与 hooks，浏览器内 HTML5 DnD 的最终落点交互需在后续版本完善；当前可用「新建子页 + 删除」完成层级管理。

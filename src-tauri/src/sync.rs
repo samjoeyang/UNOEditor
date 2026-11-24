@@ -67,6 +67,8 @@ pub struct DocMeta {
     #[serde(default)]
     pub parent: String,
     #[serde(default)]
+    pub props: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
     pub deleted: bool,
 }
 
@@ -137,10 +139,13 @@ fn serialize_doc(meta: &DocMeta, content: &str) -> Vec<u8> {
     // Keep tags/parent in the index AND in human-readable front matter.
     // Older files without these keys still parse (serde defaults).
     let tags = meta.tags.join(",");
+    // Props are embedded as a compact JSON object; old files without the key
+    // deserialize to an empty map via serde(default).
+    let props = serde_json::to_string(&meta.props).unwrap_or_else(|_| "{}".into());
     format!(
-        "---\nuno-id: {}\nuno-title: {}\nuno-rev: {}\nuno-updated: {}\nuno-tags: {}\nuno-parent: {}\n---\n{}",
+        "---\nuno-id: {}\nuno-title: {}\nuno-rev: {}\nuno-updated: {}\nuno-tags: {}\nuno-parent: {}\nuno-props: {}\n---\n{}",
         meta.id, encode_meta(&meta.title), meta.rev, meta.updated,
-        encode_meta(&tags), encode_meta(&meta.parent), content
+        encode_meta(&tags), encode_meta(&meta.parent), encode_meta(&props), content
     ).into_bytes()
 }
 
@@ -582,7 +587,7 @@ pub async fn run_sync(payload: Value) -> Result<SyncReport, String> {
                         let mut cm = DocMeta {
                             id: cid.clone(), title: format!("{} (conflict)", rd.title),
                             file: cf.clone(), updated: now_ms(), rev: new_rev(),
-                            base: String::new(), tags: vec![], parent: String::new(), deleted: false,
+                            base: String::new(), tags: vec![], parent: String::new(), props: Default::default(), deleted: false,
                         };
                         report.documents.insert(cid.clone(), parse_doc(&raw, &cm));
                         cm.base = cm.rev.clone();
@@ -701,7 +706,7 @@ mod tests {
             id: id.into(), title: title.into(),
             file: format!("{}-{}.md", slug(title), &id[id.len().saturating_sub(8)..]),
             updated: now_ms(), rev: rev.into(), base: base.into(),
-            tags: vec![], parent: String::new(), deleted: false,
+            tags: vec![], parent: String::new(), props: Default::default(), deleted: false,
         }
     }
 
@@ -737,6 +742,22 @@ mod tests {
         ).unwrap();
         assert!(old.tags.is_empty());
         assert!(old.parent.is_empty());
+        assert!(old.props.is_empty());
+    }
+
+    #[test]
+    fn front_matter_keeps_props() {
+        let mut m = doc("d12345678", "Props", "r1", "");
+        m.props.insert("status".into(), "todo".into());
+        m.props.insert("date".into(), "2026-11-25".into());
+        let text = String::from_utf8(serialize_doc(&m, "# Body")).unwrap();
+        assert!(text.contains("uno-props: "));
+        assert!(text.contains("todo"));
+        assert_eq!(parse_doc(text.as_bytes(), &m), "# Body");
+        // JSON round-trip of the index preserves arbitrary property keys
+        let encoded = serde_json::to_string(&m).unwrap();
+        let back: DocMeta = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(back.props.get("status").map(String::as_str), Some("todo"));
     }
 
     #[tokio::test]
