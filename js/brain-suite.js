@@ -86,6 +86,7 @@
     }
     out.push('<div class="brain-block-tools">' +
       '<input id="brainSlash" class="brain-search" placeholder="' + esc(t('brainSlashHint')) + '">' +
+      '<button class="mini-btn" id="brainAddBlock">' + esc(t('brainAddBlock')) + '</button>' +
       '<div id="brainSlashList"></div></div>');
     out.push('<div class="brain-block-foot"><button class="primary-btn small" id="brainApplyBlocks">' + esc(t('brainApplyBlocks')) + '</button>' +
       '<button class="ghost-btn small" id="brainResetBlocks">' + esc(t('reset')) + '</button></div>');
@@ -274,6 +275,30 @@
   }
   function blocksClick(e) {
     var el;
+    if ((el = closest(e.target, 'data-slash'))) {
+      var types = blocksForActive();
+      if (types) {
+        var target = -1, k;
+        for (k = 0; k < types.length; k++) if (D.toBlockText(types[k]) === '') { target = k; break; }
+        if (target < 0) {
+          types.push({ id: 'new-' + Date.now(), type: 'paragraph', lines: [''] });
+          target = types.length - 1;
+        }
+        blockDraft = types.slice();
+        blockDraft[target] = D.convertBlock(blockDraft[target], el.getAttribute('data-slash'));
+        B.refresh(docs());
+      }
+      return true;
+    }
+    if (e.target && e.target.id === 'brainAddBlock') {
+      var fresh = blocksForActive();
+      if (fresh) {
+        fresh.push({ id: 'new-' + Date.now(), type: 'paragraph', lines: [''] });
+        blockDraft = fresh;
+        B.refresh(docs());
+      }
+      return true;
+    }
     if ((el = closest(e.target, 'data-bmove'))) {
       var p = el.getAttribute('data-bmove').split(':');
       var blocks = blocksForActive();
@@ -389,12 +414,6 @@
     if (!e.target || !e.target.id) return;
     if (e.target.id === 'brainGroupBy') { viewCfg.groupBy = e.target.value; store.write(viewCfg); B.refresh(docs()); }
     if (e.target.id === 'brainSortBy') { viewCfg.sortBy = e.target.value; store.write(viewCfg); B.refresh(docs()); }
-    var slash = closest(e.target, 'data-slash');
-    if (slash) {
-      var blocks = blocksForActive(), idx = -1, i;
-      for (i = 0; i < blocks.length; i++) if (D.toBlockText(blocks[i]) === '' ) { idx = i; break; }
-      if (idx >= 0) { blockDraft[idx] = D.convertBlock(blocks[idx], slash.getAttribute('data-slash')); B.refresh(docs()); }
-    }
   }
 
   function dragStart(e) {

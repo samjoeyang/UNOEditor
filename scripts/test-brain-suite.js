@@ -108,6 +108,7 @@ ok('block editor renders blocks and slash input', () => {
   assert.ok(html.indexOf('data-binput="0"') >= 0);
   assert.ok(html.indexOf('brainSlash') >= 0);
   assert.ok(html.indexOf('brainApplyBlocks') >= 0);
+  assert.ok(html.indexOf('brainAddBlock') >= 0, 'new block button');
 });
 ok('views render all three types', () => {
   ['table', 'board', 'calendar'].forEach(type => {
@@ -162,6 +163,29 @@ ok('block apply writes serialized markdown back', () => {
   assert.strictEqual(sb.providers.blocks.click(applyEvent, {}), true);
   assert.ok(localDocs[0].content.indexOf('# Changed') >= 0, 'serialized content should contain edit');
   assert.strictEqual(changed, 1);
+});
+ok('slash command inserts a typed block even with no empty block', () => {
+  const localDocs = [{ id: 'slash', title: 'Slash', content: 'first line' }];
+  sb.UnoBrainSuite.setHooks({ getState() { return { docs: localDocs }; }, getActiveDoc() { return localDocs[0]; }, onChanged() {}, toast() {} });
+  sb.providers.blocks.render({});
+  const e = { target: { id: '', closest(sel) {
+    return sel === '[data-slash]' ? { getAttribute() { return 'task'; } } : null;
+  } } };
+  assert.strictEqual(sb.providers.blocks.click(e, {}), true);
+  const html = sb.UnoBrainSuite.blocksHtml();
+  assert.ok(html.indexOf('data-binput="1"') >= 0, 'a new block was appended');
+  assert.ok(html.indexOf('>task<') >= 0, 'new block type is task');
+  const apply = { target: { id: 'brainApplyBlocks', closest() { return null; } } };
+  sb.providers.blocks.click(apply, {});
+  assert.ok(localDocs[0].content.indexOf('- [ ]') >= 0, 'task block serialized back');
+});
+ok('add-block button appends an empty paragraph', () => {
+  const localDocs = [{ id: 'addblock', title: 'Add', content: 'only' }];
+  sb.UnoBrainSuite.setHooks({ getState() { return { docs: localDocs }; }, getActiveDoc() { return localDocs[0]; }, onChanged() {}, toast() {} });
+  sb.providers.blocks.render({});
+  const e = { target: { id: 'brainAddBlock', closest() { return null; } } };
+  assert.strictEqual(sb.providers.blocks.click(e, {}), true);
+  assert.ok(sb.UnoBrainSuite.blocksHtml().indexOf('data-binput="1"') >= 0);
 });
 ok('page tree drag reparents and persists order', () => {
   const dragDocs = [
