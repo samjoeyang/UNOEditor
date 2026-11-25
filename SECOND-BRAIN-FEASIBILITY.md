@@ -275,14 +275,14 @@ Notion 侧事实来自官方帮助中心，2026-11-24 核对（见第 7 节）�
 | UI/文案 | 「更多 → 第二大脑」入口、独立抽屉、中英双语、日/夜主题变量、Lucide 风格图标；修复 `assets/favicon.svg` 缺失导致的 404 |
 | 编辑器 | **未改动** textarea 与快照撤销栈；正则渲染仅做链接装饰 |
 
-**关键文件**：`js/brain.js`（新增，约 400 行）、`scripts/test-brain.js`（新增，22 项）、`index.html`、`css/app.css`、`js/app.js`、`js/i18n.js`、`js/sync.js`、`src-tauri/src/sync.rs`、`assets/favicon.svg`（新增）、`dist/`（重建）。
+**关键文件**：`js/brain.js`（新增，约 400 行）、`scripts/test-brain.js`（新增，23 项）、`index.html`、`css/app.css`、`js/app.js`、`js/i18n.js`、`js/sync.js`、`src-tauri/src/sync.rs`、`assets/favicon.svg`（新增）、`dist/`（重建）。
 
 **测试结果（全绿）**
 
 | 项目 | 结果 |
 |---|---|
 | `cargo test` | 15/15（新增 `front_matter_keeps_tags_and_parent`） |
-| `node scripts/test-brain.js` | 22/22 |
+| `node scripts/test-brain.js` | 23/23 |
 | `node --check` 全部前端 JS | 通过 |
 | JavaScriptCore（旧 WebKit 语法） | 通过 |
 | `python3 scripts/check-ai-files.py` | 129/129 |
@@ -314,11 +314,13 @@ Notion 侧事实来自官方帮助中心，2026-11-24 核对（见第 7 节）�
 |---|---|
 | `cargo test` | 16/16（新增 `front_matter_keeps_props`） |
 | `node scripts/test-brain-data.js` | 25/25 |
-| `node scripts/test-brain.js` | 22/22 |
+| `node scripts/test-brain.js` | 23/23 |
 | `node scripts/test-brain-suite.js` | 13/13 |
 | `node --check` / JavaScriptCore 旧 WebKit 语法 | 通过 |
 | `python3 scripts/check-ai-files.py` | 129/129 |
 | Chrome E2E（Playwright） | 阶段 0：9/9；阶段 1–5：11/11（tab 注册、页面树、块回写、三视图、模板、历史、AI 范围、力导向边界、刷新持久化、零 JS 错误） |
+
+**回归修复（2026-11-25）**：后台 `save()` 触发 `UnoBrain.refresh()` 会重建抽屉面板并清空正在输入的搜索词。现 `searchQuery` 与结果由面板模板持久化，重渲染后保留输入值与结果，仅在搜索框原本持有焦点时恢复焦点；新增 1 项单测，阶段 0 E2E 由失败转全绿。
 
 ### 10.3 未实施与边界
 

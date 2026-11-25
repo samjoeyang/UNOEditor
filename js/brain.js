@@ -11,6 +11,7 @@
   var activeTab = 'tags';
   var selectedTag = '';
   var graphData = null;
+  var searchQuery = '';
   var providers = {};   // id -> {render(ctx), click(e, ctx)}
 
   function t(k) { return window.UnoI18n ? window.UnoI18n.t(k) : k; }
@@ -250,6 +251,18 @@
       activeId: hooks.getActiveDoc ? (hooks.getActiveDoc() || {}).id : ''
     };
   }
+  function searchResultsHtml(q) {
+    var res = search(q);
+    if (!res.length) return '<p class="brain-empty">' + esc(t('brainEmpty')) + '</p>';
+    return res.map(function (r) {
+      return '<button class="brain-doc" data-open="' + esc(r.id) + '"><b>' + esc(r.title) + '</b>' +
+        (r.snippet ? '<small>' + esc(r.snippet) + '</small>' : '') + '</button>';
+    }).join('');
+  }
+  function paintSearchResults() {
+    var box = $('brainResults');
+    if (box) box.innerHTML = searchResultsHtml(searchQuery);
+  }
   function panelHtml() {
     if (!index) index = buildIndex(hooks.getState ? (hooks.getState().docs || []) : []);
     if (providers[activeTab]) return providers[activeTab].render(ctx());
@@ -276,8 +289,8 @@
         out.push('</div>');
       }
     } else if (activeTab === 'search') {
-      out.push('<input id="brainSearchInput" class="brain-search" type="search" placeholder="' + esc(t('brainSearchHint')) + '">');
-      out.push('<div class="brain-doc-list" id="brainResults"></div>');
+      out.push('<input id="brainSearchInput" class="brain-search" type="search" value="' + esc(searchQuery) + '" placeholder="' + esc(t('brainSearchHint')) + '">');
+      out.push('<div class="brain-doc-list" id="brainResults">' + searchResultsHtml(searchQuery) + '</div>');
     } else if (activeTab === 'links') {
       var active = hooks.getActiveDoc ? hooks.getActiveDoc() : null;
       if (!active) return '<p class="brain-empty">' + esc(t('brainNoDoc')) + '</p>';
@@ -328,18 +341,14 @@
   function renderPanel() {
     var body = $('brainBody');
     if (!body || !drawerOpen) return;
+    var hadFocus = document.activeElement && document.activeElement.id === 'brainSearchInput';
     body.innerHTML = panelHtml();
     var input = $('brainSearchInput');
     if (activeTab === 'search' && input) {
-      input.focus();
+      if (hadFocus) input.focus();
       input.addEventListener('input', function () {
-        var res = search(input.value);
-        var box = $('brainResults');
-        if (!box) return;
-        box.innerHTML = res.length ? res.map(function (r) {
-          return '<button class="brain-doc" data-open="' + esc(r.id) + '"><b>' + esc(r.title) + '</b>' +
-            (r.snippet ? '<small>' + esc(r.snippet) + '</small>' : '') + '</button>';
-        }).join('') : '<p class="brain-empty">' + esc(t('brainEmpty')) + '</p>';
+        searchQuery = input.value;
+        paintSearchResults();
       });
     }
   }

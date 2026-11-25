@@ -186,6 +186,16 @@ ok('search panel renders results', () => {
   ui.B.setTab('search');
   assert.ok(ui.els.brainBody.innerHTML.indexOf('brainSearchInput') >= 0);
 });
+ok('background refresh preserves search query and results', () => {
+  ui.B.setTab('search');
+  ui.els.brainSearchInput.value = 'Alpha';
+  const listeners = ui.els.brainSearchInput.listeners.input || [];
+  listeners[listeners.length - 1]();
+  assert.ok(ui.els.brainResults.innerHTML.indexOf('Alpha') >= 0);
+  ui.B.refresh(ui.state.docs);   // app.js save() refreshes the panel asynchronously
+  assert.ok(ui.els.brainBody.innerHTML.indexOf('value="Alpha"') >= 0);
+  assert.ok(ui.els.brainBody.innerHTML.indexOf('<b>Alpha</b>') >= 0);
+});
 ok('links panel renders tag editor', () => {
   ui.B.setTab('links');
   assert.ok(ui.els.brainBody.innerHTML.indexOf('brainTagAdd') >= 0);
