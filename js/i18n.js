@@ -99,7 +99,25 @@
       loginFail: '登录失败：', loginCancelled: '登录已取消', loginStateMismatch: '登录状态校验失败，请重试',
       loginOpening: '已打开浏览器，完成登录后会自动回到编辑器…',
       loginManualTitle: '没有自动返回？粘贴回调链接', loginManualBtn: '完成登录',
-      loginWebUnavailable: '当前环境暂不支持网页登录，请使用桌面版或从官网「在线试用」进入'
+      loginWebUnavailable: '当前环境暂不支持网页登录，请使用桌面版或从官网「在线试用」进入',
+      brain: '第二大脑', brainTags: '标签', brainSearch: '搜索', brainLinks: '关系', brainGraph: '图谱',
+      brainNoTags: '还没有标签。在「关系」页给当前文稿添加。',
+      brainSearchHint: '搜索标题、正文与标签…', brainNoDoc: '请先打开一篇文稿',
+      brainBacklinks: '反向链接', brainOutgoing: '由此指向', brainEmpty: '暂无内容',
+      brainTagHint: '输入标签名后回车或点添加', brainGraphNote: '节点=文稿，连线=双链或父子关系；最多显示 500 个节点。',
+      brainMissingLink: '双链指向的文稿不存在', add: '添加',
+      brainPages: '页面', brainBlocks: '块编辑', brainViews: '视图', brainTemplates: '模板', brainTrash: '回收站', brainAI: '跨页 AI',
+      brainAddChild: '新建子页面', brainNewPage: '新建顶层页面', brainTreeHint: '把一行拖到另一行上即可设为子页面；点 + 新建子页面。',
+      brainTreeMoved: '页面层级已更新', brainTreeInvalid: '不能把页面拖到自己的子页面下',
+      brainSlashHint: '输入 / 后出现块类型，如 /heading、/task…', brainAddBlock: '+ 新块', brainApplyBlocks: '应用块到文稿', brainBlocksApplied: '块已写回 Markdown 文稿',
+      brainViewtable: '表格', brainViewboard: '看板', brainViewcalendar: '日历', brainGroupBy: '分组', brainSortBy: '排序',
+      brainFilterKey: '筛选字段', brainFilterValue: '筛选值', brainProps: '文稿属性', brainTitleCol: '标题',
+      brainSaveAsTemplate: '存为模板', brainNoTemplates: '还没有模板', brainTemplateSaved: '模板已保存',
+      brainHistory: '版本历史', brainTrash: '回收站', brainAIPrivacy: '跨页 AI 默认关闭；仅发送你勾选的文稿，范围与字数在发送前可见；当前档失败不会自动切换。',
+      brainAIBuildScope: '统计发送范围', brainAIScope: '发送范围', brainAIChars: '字符', brainAIExcluded: '超出上限未发送',
+      brainAISend: '确认并发送', brainAINoDoc: '请先勾选至少一篇文稿', brainAISystem: '你是本地知识库助手。仅依据提供的文稿回答，引用来源标题；不要编造。',
+      brainAIQuestion: '输入你的问题（将连同勾选文稿一起发送）：', brainAIConfirm: '将发送 {n} 篇文稿、约 {c} 字符到你配置的第三方模型。确认？',
+      remove: '移除', reset: '还原'
     },
     en: {
       tagline: 'Themed Markdown Editor', toggleSidebar: 'Show / hide outline', togglePreview: 'Show / hide preview', expandSidebar: 'Show outline', expandPreview: 'Show preview', collapsePreview: 'Hide preview', resizePanes: 'Drag to resize editor / preview (double-click to reset)', untitled: 'Untitled',
@@ -199,7 +217,25 @@
       loginFail: 'Sign-in failed: ', loginCancelled: 'Sign-in cancelled', loginStateMismatch: 'Sign-in state mismatch — please retry',
       loginOpening: 'Browser opened — after signing in you will be returned to the editor automatically.',
       loginManualTitle: 'Not redirected back? Paste the callback URL', loginManualBtn: 'Finish sign-in',
-      loginWebUnavailable: 'Sign-in is not available in this context — use the desktop app or start from the website'
+      loginWebUnavailable: 'Sign-in is not available in this context — use the desktop app or start from the website',
+      brain: 'Second brain', brainTags: 'Tags', brainSearch: 'Search', brainLinks: 'Links', brainGraph: 'Graph',
+      brainNoTags: 'No tags yet. Add one to the current document on the Links tab.',
+      brainSearchHint: 'Search titles, body text and tags…', brainNoDoc: 'Open a document first',
+      brainBacklinks: 'Backlinks', brainOutgoing: 'Outgoing', brainEmpty: 'Nothing here yet',
+      brainTagHint: 'Type a tag name, then press Enter or click Add', brainGraphNote: 'Nodes = documents, edges = wikilinks or parent relations. Up to 500 nodes.',
+      brainMissingLink: 'The linked document does not exist', add: 'Add',
+      brainPages: 'Pages', brainBlocks: 'Blocks', brainViews: 'Views', brainTemplates: 'Templates', brainTrash: 'Trash', brainAI: 'Cross-page AI',
+      brainAddChild: 'New child page', brainNewPage: 'New top-level page', brainTreeHint: 'Drop a row onto another to make it a child; click + for a new child.',
+      brainTreeMoved: 'Page hierarchy updated', brainTreeInvalid: 'Cannot move a page under its own descendant',
+      brainSlashHint: 'Type / for block types, e.g. /heading, /task', brainAddBlock: '+ New block', brainApplyBlocks: 'Apply blocks to document', brainBlocksApplied: 'Blocks written back to Markdown',
+      brainViewtable: 'Table', brainViewboard: 'Board', brainViewcalendar: 'Calendar', brainGroupBy: 'Group', brainSortBy: 'Sort',
+      brainFilterKey: 'Filter field', brainFilterValue: 'Filter value', brainProps: 'Document properties', brainTitleCol: 'Title',
+      brainSaveAsTemplate: 'Save as template', brainNoTemplates: 'No templates yet', brainTemplateSaved: 'Template saved',
+      brainHistory: 'Version history', brainTrash: 'Trash', brainAIPrivacy: 'Cross-page AI is off by default. Only checked documents are sent; scope and size are shown before sending. A failed profile never falls back.',
+      brainAIBuildScope: 'Calculate scope', brainAIScope: 'Scope', brainAIChars: 'chars', brainAIExcluded: 'skipped (over limit)',
+      brainAISend: 'Confirm & send', brainAINoDoc: 'Check at least one document first', brainAISystem: 'You are a local knowledge-base assistant. Answer only from the supplied documents and cite source titles. Never fabricate.',
+      brainAIQuestion: 'Enter your question (sent with the checked documents):', brainAIConfirm: 'Send {n} documents (~{c} chars) to your configured third-party model?',
+      remove: 'Remove', reset: 'Reset'
     }
   };
   var lang = 'zh';
