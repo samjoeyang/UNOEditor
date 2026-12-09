@@ -435,17 +435,17 @@ body.uno-printing>#unoPrintRoot{display:block;position:fixed;inset:0;z-index:100
 #unoPrintBar .hint{flex:1;color:var(--ui-muted)}
 #unoPrintBar button{flex:none;height:28px;padding:0 12px;border-radius:7px;background:#16181d;
   color:#fff;font-size:12px;font-weight:600}
-#unoPrintSheet{max-width:794px;margin:0 auto;padding:20mm 18mm;background:#fff;
+#unoPrintSheet{max-width:794px;margin:0 auto;padding:75.6px 68px;background:#fff;
   box-shadow:0 12px 34px rgba(18,22,28,.12)}
 
 /* 分页导出视图：WebKit/Safari 打印管线忽略 @page 边距，元素 padding 又只
    作用于首页顶部/末页底部，中间分页处上下会贴边。因此导出时由 JS 把正文
    手动切成一页一页的 .unoPage（A4 尺寸、四边 padding 完全一致），
    不再依赖 @page 或跨页元素 padding。 */
-#unoPages{width:210mm;max-width:100%;margin:0 auto}
-.unoPage{width:210mm;height:296.5mm;padding:20mm 18mm;box-sizing:border-box;background:#fff;
+#unoPages{width:794px;max-width:100%;margin:0 auto}
+.unoPage{width:794px;height:1121px;padding:75.6px 68px;box-sizing:border-box;background:#fff;
   box-shadow:0 12px 34px rgba(18,22,28,.12);margin:0 0 14px;overflow:hidden}
-/* 296.5mm 留 0.5mm 余量，防止打印引擎取整时把每页挤出一张空白页 */
+/* A4@96dpi: 794x1121px，上下留 75.6px（20mm）余量防取整溢出 */
 .unoPage .md-body{height:100%;padding:0!important;margin:0!important;max-width:none!important;
   min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
 .unoPage .md-body>:first-child{margin-top:0!important}
@@ -460,14 +460,19 @@ body.uno-printing>#unoPrintRoot{display:block;position:fixed;inset:0;z-index:100
   /* ---------- 打印视图：去掉屏幕预览的框，只留正文 ---------- */
   body.uno-printing>*:not(#unoPrintRoot){display:none!important}
   body.uno-printing>#unoPrintRoot{display:block!important;position:static!important;inset:auto!important;
-    overflow:visible!important;background:#fff!important;padding:0!important;z-index:auto!important}
+    overflow:visible!important;background:#fff!important;padding:0!important;z-index:auto!important;
+    height:auto!important;max-height:none!important;contain:none!important}
   #unoPrintBar{display:none!important}
   #unoPrintSheet{display:none!important}
-  #unoPages{width:auto!important;margin:0!important}
-  .unoPage{width:210mm!important;height:296.5mm!important;padding:20mm 18mm!important;margin:0!important;
-    background:#fff!important;box-shadow:none!important;border:0!important;
+  #unoPages{width:auto!important;max-width:none!important;margin:0!important;padding:0!important}
+  .unoPage{width:794px!important;height:1121px!important;padding:75.6px 68px!important;margin:0!important;
+    background:#fff!important;box-shadow:none!important;border:0!important;overflow:hidden!important;
     break-after:page;page-break-after:always}
   .unoPage:last-child{break-after:auto!important;page-break-after:auto!important}
+  /* 打印时把内容区高度钉死为 A4 内容区，避免 .md-body 的 height:100%
+     在 WKWebView 打印管线里被解析成内容高度（表现为每页只填一半）。 */
+  #unoPages .unoPage .md-body{height:969px!important;max-height:969px!important;
+    min-height:969px!important;overflow:hidden!important}
   #unoPrintRoot .md-body{padding:0!important;margin:0!important;max-width:none!important;min-height:0!important;
     border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
   #unoPrintRoot .md-body h1,#unoPrintRoot .md-body h2,#unoPrintRoot .md-body h3,
@@ -487,7 +492,7 @@ body.uno-printing>#unoPrintRoot{display:block;position:fixed;inset:0;z-index:100
   .preview-stage{display:block;overflow:visible;padding:0;background:#fff!important}
   .paper,.view-mobile .paper,.view-web .paper{width:100%!important;max-width:none!important;border:0!important;
     border-radius:0!important;box-shadow:none!important;overflow:visible!important}
-  .view-mobile .md-body,.view-web .md-body{padding:20mm 18mm!important;min-height:0!important;
+  .view-mobile .md-body,.view-web .md-body{padding:75.6px 68px!important;min-height:0!important;
     background:var(--c-surface)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
