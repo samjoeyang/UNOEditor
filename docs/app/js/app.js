@@ -1133,7 +1133,30 @@
     }
 
     var cur = newPage();
-    var budget = cur.clientHeight;            // 页面内容区可用像素高度
+    // 页面内容区可用像素高度。不要只读 .md-body 的 clientHeight：它在
+    // WKWebView 里可能被预览布局带偏（约半页），导致每页只填一半、
+    // 页脚留下大片空白。预算以 A4 内容区的固定像素为准。
+    function contentBudget(body) {
+      var sheetEl = body.parentElement;
+      var cs = sheetEl ? window.getComputedStyle(sheetEl) : null;
+      var padTop = cs ? (parseFloat(cs.paddingTop) || 0) : 0;
+      var padBottom = cs ? (parseFloat(cs.paddingBottom) || 0) : 0;
+      // CSS 的 mm 在屏幕/打印管线里换算并不总一致（旧 WKWebView 尤其），
+      // 所以预算统一按 96dpi 的 A4 内容区固定像素计算：
+      // 297mm - 上下各 20mm padding = 256.5mm ≈ 969px。
+      // 这样分页密度与引擎怎么解释 mm 无关，不会出现每页只填一半、
+      // 页脚留下大片空白的情况。
+      var pxPerMm = 96 / 25.4;
+      var h = (296.5 - 20 - 20) * pxPerMm;
+      if (sheetEl && sheetEl.clientHeight > 0) {
+        var measured = sheetEl.clientHeight - padTop - padBottom;
+        // 只有测量值接近 A4 内容区（>= 85%）才采用，避免被预览里的
+        // 缩放/压缩布局带偏；否则坚持固定值。
+        if (measured >= h * 0.85) h = measured;
+      }
+      return h;
+    }
+    var budget = contentBudget(cur);
     if (budget < 200) budget = 200;           // 显示异常时的兜底
     var fresh = true;                          // 当前页是否刚建（尚无内容）
 
