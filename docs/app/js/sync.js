@@ -74,6 +74,9 @@
             updated: d.updated || Date.now(),
             rev: d.rev || ('local-' + (d.updated || Date.now()).toString(16)),
             base: d.base || '',
+            tags: Array.isArray(d.tags) ? d.tags : [],
+            parent: d.parent || '',
+            props: (d.props && typeof d.props === 'object') ? d.props : {},
             deleted: !!d.deleted
           };
         })
@@ -97,10 +100,12 @@
     state.docs = (ws.docs || []).map(function (m) {
       var content = payload.documents && Object.prototype.hasOwnProperty.call(payload.documents, m.id)
         ? payload.documents[m.id] : '';
-      return {
-        id: m.id, title: m.title, content: content, file: m.file,
-        updated: m.updated, rev: m.rev, base: m.base, deleted: !!m.deleted
-      };
+          return {
+            id: m.id, title: m.title, content: content, file: m.file,
+            updated: m.updated, rev: m.rev, base: m.base,
+            tags: Array.isArray(m.tags) ? m.tags : [], parent: m.parent || '',
+            props: (m.props && typeof m.props === 'object') ? m.props : {}, deleted: !!m.deleted
+          };
     });
     state.activeId = state.docs.length ? state.docs[0].id : null;
     for (var i = 0; i < state.docs.length; i++) {
