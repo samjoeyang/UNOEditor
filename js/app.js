@@ -992,6 +992,197 @@
     off();
   }
 
+  /* ---------------- manual pagination for print ----------------
+     WebKit / Safari / WKWebView 打印管线忽略 @page margin，而元素 padding
+     只出现在首页顶部与末页底部——跨页元素中间的分页处上下会贴边。
+     这里在导出时把渲染好的正文手动切分成一页页 .unoPage（A4 尺寸、
+     四边 padding 一致），任何引擎下边距都严格等于 20mm 上下 / 18mm 左右。
+     切分规则：
+     - 块级节点整块放不下且不可拆（图片/表格/代码块外的原子块）→ 整块移到下一页
+     - 可拆的文本块（p/li/pre/heading…）→ 用 Range 按字符二分，找能放下的
+       最大前缀，行内样式（strong/em/code…）通过 cloneContents 保留
+     - 容器（ul/ol/blockquote/div）→ 逐子节点下放，溢出的子节点递归再拆；
+       有序列表续页时修正 start 序号
+     - 标题避免孤行：分页时若当前页最后一个元素是标题，一并带到下一页 */
+  function unoIsAtomicBlock(node) {
+    if (node.nodeType !== 1) return false;
+    var tag = node.tagName;
+    if (tag === 'IMG' || tag === 'TABLE' || tag === 'HR' || tag === 'IFRAME' ||
+        tag === 'VIDEO' || tag === 'SVG' || tag === 'FIGURE') return true;
+    if (node.classList && node.classList.contains('mermaid-wrap')) return true;
+    return false;
+  }
+  function unoIsHeading(node) {
+    return node.nodeType === 1 && /^H[1-6]$/.test(node.tagName);
+  }
+  function unoIsContainer(node) {
+    if (node.nodeType !== 1) return false;
+    var tag = node.tagName;
+    return tag === 'UL' || tag === 'OL' || tag === 'BLOCKQUOTE' || tag === 'DIV';
+  }
+
+  // 把 el 拆成 [前半, 后半]，前半放进当前页(用 cur 测量)后不超 budget。
+  // 通过字符偏移二分 + Range.cloneContents 实现，保留行内标记。
+  function unoSplitLeaf(el, cur, budget) {
+    var textNodes = [];
+    try {
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = w.nextNode())) textNodes.push(n);
+    } catch (e) { return [null, null]; }
+    var total = 0, i;
+    for (i = 0; i < textNodes.length; i++) total += textNodes[i].nodeValue.length;
+    if (!total) return [null, null];
+
+    function locate(charIdx) {
+      for (var k = 0; k < textNodes.length; k++) {
+        var len = textNodes[k].nodeValue.length;
+        if (charIdx <= len) return [textNodes[k], charIdx];
+        charIdx -= len;
+      }
+      var last = textNodes[textNodes.length - 1];
+      return [last, last.nodeValue.length];
+    }
+    function build(fromChar, toChar) {
+      var clone = el.cloneNode(false);
+      if (fromChar === 0 && toChar === total) {
+        while (el.firstChild) clone.appendChild(el.firstChild);
+        return clone;
+      }
+      var a = locate(fromChar), b = locate(toChar);
+      var r = document.createRange();
+      r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]);
+      clone.appendChild(r.cloneContents());
+      return clone;
+    }
+
+    var lo = 0, hi = total, best = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      var probe = build(0, mid);
+      cur.appendChild(probe);
+      var ok = cur.scrollHeight <= budget + 1;
+      cur.removeChild(probe);
+      if (ok) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    if (best <= 0) return [null, null];
+    var first = build(0, best);
+    var rest = best < total ? build(best, total) : null;
+    return [first, rest];
+  }
+
+  function unoSplitContainer(el, cur, budget) {
+    var first = el.cloneNode(false);
+    var rest = el.cloneNode(false);
+    var kids = Array.prototype.slice.call(el.childNodes);
+    var placedAny = false, i, j;
+    for (i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.nodeType === 3 && !k.nodeValue.trim()) continue;
+      first.appendChild(k);
+      if (cur.scrollHeight > budget + 1) {
+        first.removeChild(k);
+        var parts = unoSplitNode(k, cur, budget);
+        if (parts[0]) { first.appendChild(parts[0]); placedAny = true; }
+        rest.appendChild(parts[1] || k);
+        for (j = i + 1; j < kids.length; j++) rest.appendChild(kids[j]);
+        break;
+      }
+      placedAny = true;
+    }
+    if (i < kids.length) {
+      // 在溢出点断开：修正有序列表续页序号
+      if (el.tagName === 'OL') {
+        var start = parseInt(el.getAttribute('start') || '1', 10) || 1;
+        if (first.children.length) rest.setAttribute('start', String(start + first.children.length));
+      }
+      return placedAny ? [first, rest] : [null, null];
+    }
+    // 所有子节点都能单独放下但整体仍溢出（margin 折叠等），退回文本级切分
+    return unoSplitLeaf(el, cur, budget);
+  }
+
+  function unoSplitNode(node, cur, budget) {
+    if (node.nodeType !== 1) return [null, null];
+    if (unoIsAtomicBlock(node)) return [null, null];
+    if (unoIsContainer(node)) return unoSplitContainer(node, cur, budget);
+    return unoSplitLeaf(node, cur, budget);
+  }
+
+  function unoPaginate(art) {
+    var root = art.closest('#unoPrintRoot') || document.getElementById('unoPrintRoot');
+    if (!root) return;
+    var sheet = art.parentElement;
+    var pagesWrap = document.createElement('div');
+    pagesWrap.id = 'unoPages';
+    root.appendChild(pagesWrap);
+
+    var pages = [];
+    function newPage() {
+      var sheetEl = document.createElement('div');
+      sheetEl.className = 'unoPage';
+      var body = document.createElement('article');
+      body.className = 'md-body';
+      if (art.getAttribute('data-theme')) body.setAttribute('data-theme', art.getAttribute('data-theme'));
+      if (art.getAttribute('data-import')) body.setAttribute('data-import', art.getAttribute('data-import'));
+      if (art.getAttribute('style')) body.setAttribute('style', art.getAttribute('style'));
+      sheetEl.appendChild(body);
+      pagesWrap.appendChild(sheetEl);
+      pages.push(sheetEl);
+      return body;
+    }
+
+    var cur = newPage();
+    var budget = cur.clientHeight;            // 页面内容区可用像素高度
+    if (budget < 200) budget = 200;           // 显示异常时的兜底
+    var fresh = true;                          // 当前页是否刚建（尚无内容）
+
+    var queue = Array.prototype.slice.call(art.childNodes);
+    var qi = 0, carry = null, guard = 0;
+    while ((carry || qi < queue.length) && guard++ < 10000) {
+      var node = carry || queue[qi++];
+      carry = null;
+      if (node.nodeType === 3 && !node.nodeValue.trim()) continue;
+      cur.appendChild(node);
+      if (cur.scrollHeight <= budget + 1) { fresh = false; continue; }
+
+      cur.removeChild(node);
+      // 孤行控制：分页时若本页最后是标题，把它一起带到下一页
+      var pulled = null, lastEl = null, c;
+      for (c = cur.lastElementChild; c && !lastEl; c = c.previousElementSibling) lastEl = c;
+      if (lastEl && unoIsHeading(lastEl)) { cur.removeChild(lastEl); pulled = lastEl; }
+
+      var parts = unoSplitNode(node, cur, budget);
+      var madeProgress = !!parts[0];
+      if (madeProgress) { cur.appendChild(parts[0]); carry = parts[1]; fresh = false; }
+
+      var prev = cur;
+      cur = newPage(); fresh = true;
+      if (pulled) { cur.appendChild(pulled); fresh = false; }
+      if (!prev.children.length && pages.length > 1) { prev.parentElement.removeChild(prev); pages.pop(); }
+
+      if (!madeProgress) {
+        if (prev.children.length || pulled) carry = node;   // 新页上重试整块
+        else {                                              // 独占一页仍放不下：接受溢出，不再切
+          if (node.nodeType === 1 && node.tagName === 'IMG') {
+            node.style.maxHeight = budget + 'px'; node.style.width = 'auto';
+          }
+          cur.appendChild(node); fresh = false;
+        }
+      }
+    }
+
+    // 清掉空页（标题被拉走后可能留下）
+    for (var p = 0; p < pages.length; p++) {
+      if (!pages[p].children[0] || !pages[p].children[0].children.length) {
+        if (pages.length > 1) { pages[p].parentElement.removeChild(pages[p]); pages.splice(p--, 1); }
+      }
+    }
+    // 页面建好后移除连续源，预览只展示分页结果
+    if (sheet) sheet.parentElement.removeChild(sheet);
+    return pages.length;
+  }
+
   // Print only the article, not the whole app shell: the editor UI is a fixed-height
   // viewport layout with scroll containers, and paginating it is what made export slow.
   // The print view is a real, visible full-screen overlay: engines that capture the
@@ -1045,6 +1236,7 @@
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           waitForAssets(root, 2500).then(function () {
+          try { unoPaginate(art); } catch (e) { /* 分页失败退回整页连续排版 */ }
           var ret;
           try { ret = window.print(); } catch (e) { endPrintMode(); toast(I.t('printFail')); return; }
           if (ret && typeof ret.catch === 'function') {

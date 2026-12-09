@@ -438,10 +438,21 @@ body.uno-printing>#unoPrintRoot{display:block;position:fixed;inset:0;z-index:100
 #unoPrintSheet{max-width:794px;margin:0 auto;padding:20mm 18mm;background:#fff;
   box-shadow:0 12px 34px rgba(18,22,28,.12)}
 
-/* Two layers of margin: WKWebView / Safari may ignore @page in the native
-   print sheet, while element padding only applies to the first/last page when
-   the article spans pages. Keeping both guarantees visible margins per engine. */
-@page{size:A4;margin:6mm}
+/* 分页导出视图：WebKit/Safari 打印管线忽略 @page 边距，元素 padding 又只
+   作用于首页顶部/末页底部，中间分页处上下会贴边。因此导出时由 JS 把正文
+   手动切成一页一页的 .unoPage（A4 尺寸、四边 padding 完全一致），
+   不再依赖 @page 或跨页元素 padding。 */
+#unoPages{width:210mm;max-width:100%;margin:0 auto}
+.unoPage{width:210mm;height:296.5mm;padding:20mm 18mm;box-sizing:border-box;background:#fff;
+  box-shadow:0 12px 34px rgba(18,22,28,.12);margin:0 0 14px;overflow:hidden}
+/* 296.5mm 留 0.5mm 余量，防止打印引擎取整时把每页挤出一张空白页 */
+.unoPage .md-body{height:100%;padding:0!important;margin:0!important;max-width:none!important;
+  min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
+.unoPage .md-body>:first-child{margin-top:0!important}
+.unoPage .md-body>:last-child{margin-bottom:0!important}
+
+/* 引擎兜底：支持 @page 的引擎（Chrome）把页边距归零，边距完全交给 .unoPage */
+@page{size:A4;margin:0}
 
 @media print{
   html,body{height:auto!important;overflow:visible!important;background:#fff}
@@ -451,9 +462,12 @@ body.uno-printing>#unoPrintRoot{display:block;position:fixed;inset:0;z-index:100
   body.uno-printing>#unoPrintRoot{display:block!important;position:static!important;inset:auto!important;
     overflow:visible!important;background:#fff!important;padding:0!important;z-index:auto!important}
   #unoPrintBar{display:none!important}
-  #unoPrintSheet{display:block!important;max-width:none!important;margin:0!important;
-    padding:20mm 18mm!important;
-    background:transparent!important;box-shadow:none!important;border:0!important}
+  #unoPrintSheet{display:none!important}
+  #unoPages{width:auto!important;margin:0!important}
+  .unoPage{width:210mm!important;height:296.5mm!important;padding:20mm 18mm!important;margin:0!important;
+    background:#fff!important;box-shadow:none!important;border:0!important;
+    break-after:page;page-break-after:always}
+  .unoPage:last-child{break-after:auto!important;page-break-after:auto!important}
   #unoPrintRoot .md-body{padding:0!important;margin:0!important;max-width:none!important;min-height:0!important;
     border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
   #unoPrintRoot .md-body h1,#unoPrintRoot .md-body h2,#unoPrintRoot .md-body h3,
@@ -473,7 +487,7 @@ body.uno-printing>#unoPrintRoot{display:block;position:fixed;inset:0;z-index:100
   .preview-stage{display:block;overflow:visible;padding:0;background:#fff!important}
   .paper,.view-mobile .paper,.view-web .paper{width:100%!important;max-width:none!important;border:0!important;
     border-radius:0!important;box-shadow:none!important;overflow:visible!important}
-  .view-mobile .md-body,.view-web .md-body{padding:0!important;min-height:0!important;
+  .view-mobile .md-body,.view-web .md-body{padding:20mm 18mm!important;min-height:0!important;
     background:var(--c-surface)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
