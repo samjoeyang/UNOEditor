@@ -1021,6 +1021,17 @@
     return tag === 'UL' || tag === 'OL' || tag === 'BLOCKQUOTE' || tag === 'DIV';
   }
 
+  // 页面内容区 .md-body 有 height:100%（=A4 内容区），导致 scrollHeight 恒等于
+  // 该固定高度、无法反映真实内容占用——分页会误判为溢出并提前断页，每页只填
+  // 约 2/3、页脚大片空白。测量时临时解除固定高度，读完立即恢复。
+  function unoUsedHeight(cur) {
+    var old = cur.style.height;
+    cur.style.height = 'auto';
+    var h = 0;
+    try { h = cur.scrollHeight; } finally { cur.style.height = old; }
+    return h;
+  }
+
   // 把 el 拆成 [前半, 后半]，前半放进当前页(用 cur 测量)后不超 budget。
   // 通过字符偏移二分 + Range.cloneContents 实现，保留行内标记。
   function unoSplitLeaf(el, cur, budget) {
@@ -1061,7 +1072,7 @@
       var mid = (lo + hi) >> 1;
       var probe = build(0, mid);
       cur.appendChild(probe);
-      var ok = cur.scrollHeight <= budget + 1;
+      var ok = unoUsedHeight(cur) <= budget + 1;
       cur.removeChild(probe);
       if (ok) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
     }
@@ -1076,11 +1087,15 @@
     var rest = el.cloneNode(false);
     var kids = Array.prototype.slice.call(el.childNodes);
     var placedAny = false, i, j;
+    // first 必须先挂进 cur 再逐个放子节点：否则 unoUsedHeight(cur) 测的
+    // 只是当前页已有内容（固定值），永远不溢出，整个容器会被整块推到下一页，
+    // 造成页脚大片空白。
+    cur.appendChild(first);
     for (i = 0; i < kids.length; i++) {
       var k = kids[i];
       if (k.nodeType === 3 && !k.nodeValue.trim()) continue;
       first.appendChild(k);
-      if (cur.scrollHeight > budget + 1) {
+      if (unoUsedHeight(cur) > budget + 1) {
         first.removeChild(k);
         var parts = unoSplitNode(k, cur, budget);
         if (parts[0]) { first.appendChild(parts[0]); placedAny = true; }
@@ -1090,6 +1105,7 @@
       }
       placedAny = true;
     }
+    cur.removeChild(first);
     if (i < kids.length) {
       // 在溢出点断开：修正有序列表续页序号
       if (el.tagName === 'OL') {
@@ -1098,8 +1114,7 @@
       }
       return placedAny ? [first, rest] : [null, null];
     }
-    // 所有子节点都能单独放下但整体仍溢出（margin 折叠等），退回文本级切分
-    return unoSplitLeaf(el, cur, budget);
+    return [first, null];
   }
 
   function unoSplitNode(node, cur, budget) {
@@ -1148,7 +1163,7 @@
       carry = null;
       if (node.nodeType === 3 && !node.nodeValue.trim()) continue;
       cur.appendChild(node);
-      if (cur.scrollHeight <= budget + 1) { fresh = false; continue; }
+      if (unoUsedHeight(cur) <= budget + 1) { fresh = false; continue; }
 
       cur.removeChild(node);
       // 孤行控制：分页时若本页最后是标题，把它一起带到下一页
