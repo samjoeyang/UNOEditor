@@ -9,6 +9,8 @@
 
   var REPO = 'samjoeyang/UNOEditor';
   var API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+  // GitHub 资产加速代理前缀。只用于 Release 资产下载；API 与 releases 页面不在代理范围内。
+  var GH_PROXY = 'https://ghp.0net.in/';
   var LANG_KEY = 'uno-site-lang';
   var UnoThemes = window.UnoThemes;
   var lang = 'zh';
@@ -277,7 +279,22 @@
       var ext = (asset.name.match(/\.(dmg|msi|exe|AppImage|deb|rpm|zip)$/i) || ['.' + 'file'])[0];
       var size = fmtSize(asset.size);
       var btn = card.querySelector('[data-role="dl"]');
-      btn.href = asset.browser_download_url;
+      var originUrl = asset.browser_download_url;
+      var proxiedUrl = originUrl.startsWith('https://') ? GH_PROXY + originUrl : originUrl;
+      btn.href = proxiedUrl;
+      // 代理不可用时点击下载自动回退 GitHub 直连原链
+      if (proxiedUrl !== originUrl && !btn.dataset.proxyFallback) {
+        btn.dataset.proxyFallback = '1';
+        btn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+          fetch(proxiedUrl, { method: 'HEAD', cache: 'no-store', signal: ctrl.signal })
+            .then(function (r) { clearTimeout(timer); return (r.ok || r.type === 'opaque') ? proxiedUrl : originUrl; })
+            .catch(function () { clearTimeout(timer); return originUrl; })
+            .then(function (url) { window.open(url, '_blank', 'noopener'); });
+        });
+      }
       btn.target = '_blank';
       btn.rel = 'noopener';
       btn.classList.remove('is-disabled');
